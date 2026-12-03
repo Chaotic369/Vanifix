@@ -485,16 +485,17 @@ function renderApps(){
   const list=S.apps.filter(a=>!q||a.label.toLowerCase().includes(q)||a.packageName.toLowerCase().includes(q)||S.actions.some(x=>x.packageName===a.packageName&&x.name.toLowerCase().includes(q)));
   $('apps').innerHTML=!S.apps.length?'<div class="card"><h3>No apps yet</h3><div class="mut">Add an installed app, or type a package name for a debug build.</div></div>':list.map(appCard).join('')||'<div class="card mut">No match.</div>';
 }
+const CT_APPS=['com.google.android.dialer','com.android.dialer','com.samsung.android.dialer','com.google.android.contacts','com.android.contacts','com.samsung.android.app.contacts','com.whatsapp','com.whatsapp.w4b','com.google.android.apps.messaging','com.android.mms','com.samsung.android.messaging'];
 function appCard(ap){
-  const p=ap.packageName,acts=S.actions.filter(x=>x.packageName===p),open=S.open.has(p);
+  const p=ap.packageName,acts=S.actions.filter(x=>x.packageName===p),open=S.open.has(p),showCt=CT_APPS.includes(p);
   let body='';
   if(open){
     body='<div class="abody"><span class="albl">Actions</span><div class="agrid">'
      +acts.map(x=>'<button class="chip" data-a="openAct" data-id="'+x.id+'">'+ic(x.steps.length?'play':'sliders')+'<span>'+esc(x.name)+(x.steps.length?'':'<small>Set up</small>')+'</span></button>').join('')
      +'</div>'+(acts.length?'':'<div class="mut">No actions yet. Messaging, calling and opening apps already work by voice. Add an action only for custom tasks.</div>')
-     +'<span class="albl">Contacts · “Vani, call mom”</span>'
+     +(showCt?'<span class="albl">Contacts · “Vani, call mom”</span>'
      +S.aliases.map(c=>'<div class="ctrow"><div>“'+esc(c.alias)+'” → '+esc(c.contactName)+'<div class="mut">'+esc(c.number)+'</div></div><button class="chip" data-a="delAlias" data-al="'+esc(c.alias)+'" aria-label="Delete shortcut">'+ic('x')+'</button></div>').join('')
-     +'<input class="f" data-in="ctq" placeholder="Search device contacts"><input class="f" data-in="cta" placeholder="Spoken name, e.g. mom (default: contact name)" style="display:none"><div class="ctres"></div>'
+     +'<input class="f" data-in="ctq" placeholder="Search device contacts"><input class="f" data-in="cta" placeholder="Spoken name, e.g. mom (default: contact name)" style="display:none"><div class="ctres"></div>':'')
      +'<div class="row"><button class="btn sp" data-a="newAct" data-p="'+esc(p)+'" data-ai="1">'+ic('spark')+' Describe it</button><button class="btn g sp" data-a="rec" data-p="'+esc(p)+'">'+ic('rec')+' Record</button></div>'
      +'<button class="btn d" data-a="rm" data-p="'+esc(p)+'">'+ic('trash')+' '+(S.rm===p?'Tap again to remove '+esc(ap.label)+' and its actions':'Remove')+'</button></div>';
   }
