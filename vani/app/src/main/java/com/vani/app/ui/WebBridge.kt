@@ -71,7 +71,8 @@ class WebBridge(private val a: MainActivity) {
         put("silenceSec", p.silenceSec); put("model", p.model); put("wakeEnabled", p.wakeEnabled); put("wakeSensitivity", p.wakeSensitivity)
         put("volumeDoubleDown", p.volumeDoubleDown); put("volumeUpDown", p.volumeUpDown); put("floatingButton", p.floatingButton)
         put("confirmRisky", p.confirmRisky); put("hasGeminiKey", p.hasGeminiKey); put("hasPicoKey", p.hasPicoKey); put("hasWakeModel", p.wakeModelPath.isNotBlank())
-                put("externalTriggers", p.externalTriggers)
+                put("externalTriggers", p.externalTriggers); put("liveModel", p.liveModel)
+                                put("liveModels", buildJsonArray { LIVE_MODELS.forEach { (id, d) -> addJsonObject { put("id", id); put("desc", d) } } })
     }
 
     fun assistantJson(s: AssistantState): JsonElement = buildJsonObject {
@@ -235,6 +236,7 @@ class WebBridge(private val a: MainActivity) {
             "confirmRisky" -> s.setConfirm(v.boolean)
                         "externalTriggers" -> s.setExternal(v.boolean)
             "model" -> s.setModel(v.content)
+                        "liveModel" -> s.setLiveModel(v.content)
             "wakeEnabled" -> { s.setWake(v.boolean); if (v.boolean) WakeWordService.start(a) else WakeWordService.stop(a) }
             "floatingButton" -> { s.setFloat(v.boolean); app.overlay.showFloatingButton(v.boolean) }
             else -> throw IllegalArgumentException("Unknown setting $k")

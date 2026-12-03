@@ -39,9 +39,20 @@ object SecretBox {
     }.getOrNull()
 }
 
+const val DEFAULT_CHAT_MODEL = "gemini-3.5-flash-lite"
+const val DEFAULT_LIVE_MODEL = "gemini-4-live"
+
+/** Gemini Live models offered in Settings (they are not returned by ListModels, so the list is fixed). */
+val LIVE_MODELS = listOf(
+    "gemini-4-live" to "Gemini 4 Live: newest native-audio voice model",
+    "gemini-3.8-live" to "Gemini 3.8 Live",
+    "gemini-3.8-live-extended-thinking" to "Gemini 3.8 Live with extended thinking (slower, reasons more)",
+    "gemini-2.5-flash-native-audio-preview-12-2025" to "Gemini 2.5 Flash native audio (older, previous default)",
+)
+
 data class Prefs(
     val silenceSec: Float = 1.5f,
-    val model: String = "gemini-3.5-flash-lite",
+    val model: String = DEFAULT_CHAT_MODEL,
     val wakeEnabled: Boolean = false,
     val wakeSensitivity: Float = 0.6f,
     val volumeDoubleDown: Boolean = true,
@@ -52,6 +63,7 @@ data class Prefs(
     val hasPicoKey: Boolean = false,
     val wakeModelPath: String = "",
         val externalTriggers: Boolean = true,
+            val liveModel: String = DEFAULT_LIVE_MODEL,
 )
 
 class SettingsRepo(private val ctx: Context) {
@@ -61,17 +73,19 @@ class SettingsRepo(private val ctx: Context) {
         val volDD = booleanPreferencesKey("voldd"); val volUD = booleanPreferencesKey("volud")
         val float = booleanPreferencesKey("float"); val confirm = booleanPreferencesKey("confirm")
         val gKey = stringPreferencesKey("gemini_key_enc"); val pKey = stringPreferencesKey("pico_key_enc")
-        val wakeModel = stringPreferencesKey("wake_model")
+        val wakeModel = stringPreferencesKey("wake_model"); val liveModel = stringPreferencesKey("live_model")
                 val ext = booleanPreferencesKey("ext_triggers")
     }
     val prefs: Flow<Prefs> = ctx.store.data.map { p ->
-        Prefs(p[K.silence] ?: 1.5f, p[K.model] ?: "gemini-3.5-flash-lite", p[K.wake] ?: false, p[K.sens] ?: 0.6f,
+        Prefs(p[K.silence] ?: 1.5f, p[K.model] ?: DEFAULT_CHAT_MODEL, p[K.wake] ?: false, p[K.sens] ?: 0.6f,
             p[K.volDD] ?: true, p[K.volUD] ?: false, p[K.float] ?: false, p[K.confirm] ?: true,
-            p[K.gKey] != null, p[K.pKey] != null, p[K.wakeModel] ?: "", p[K.ext] ?: true)
+            p[K.gKey] != null, p[K.pKey] != null, p[K.wakeModel] ?: "", p[K.ext] ?: true, p[K.liveModel] ?: DEFAULT_LIVE_MODEL)
     }
     suspend fun edit(f: (MutablePreferences) -> Unit) { ctx.store.edit { f(it) } }
     suspend fun setSilence(v: Float) = edit { it[K.silence] = v.coerceIn(0.5f, 10f) }
     suspend fun setModel(v: String) = edit { it[K.model] = v }
+        suspend fun liveModelNow(): String = prefs.first().liveModel
+        suspend fun setLiveModel(v: String) = edit { it[K.liveModel] = v.trim().removePrefix("models/") }
     suspend fun setWake(v: Boolean) = edit { it[K.wake] = v }
     suspend fun setSens(v: Float) = edit { it[K.sens] = v }
     suspend fun setVolDD(v: Boolean) = edit { it[K.volDD] = v }

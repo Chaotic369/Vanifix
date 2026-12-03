@@ -34,7 +34,7 @@ interface ScreenDriver {
     suspend fun tapAt(x: Int, y: Int): Boolean
         suspend fun longPressAt(x: Int, y: Int): Boolean
         suspend fun holdAt(x: Int, y: Int, durationMs: Long = 700): Boolean = longPressAt(x, y)
-        suspend fun swipe(direction: String): Boolean
+        suspend fun swipe(direction: String, gentle: Boolean = false): Boolean
         suspend fun back(): Boolean
         suspend fun launch(packageName: String): Boolean
         suspend fun pause(ms: Long)

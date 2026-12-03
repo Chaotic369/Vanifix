@@ -41,9 +41,9 @@ class FakeScreen : ScreenDriver {
     override suspend fun screenSize() = 1000 to 2000
     override suspend fun tapAt(x: Int, y: Int): Boolean { tapCount++; return false }
     override suspend fun longPressAt(x: Int, y: Int) = false
-    override suspend fun swipe(direction: String) = false
-    override suspend fun back() = false
-    override suspend fun launch(packageName: String): Boolean { launched += packageName; pkg = packageName; return true }
+        override suspend fun swipe(direction: String, gentle: Boolean) = false
+        override suspend fun back() = false
+        override suspend fun launch(packageName: String): Boolean { launched += packageName; pkg = packageName; return true }
     override suspend fun pause(ms: Long) { clock += ms }
 }
 
@@ -132,8 +132,8 @@ open class FakeScreenBase : ScreenDriver {
     override suspend fun screenSize() = 1000 to 2000
     override suspend fun tapAt(x: Int, y: Int): Boolean { tapCount++; return tapResult }
     override suspend fun longPressAt(x: Int, y: Int) = false
-    override suspend fun swipe(direction: String) = false
-    override suspend fun back() = false
-    override suspend fun launch(packageName: String) = false
+        override suspend fun swipe(direction: String, gentle: Boolean) = false
+        override suspend fun back() = false
+        override suspend fun launch(packageName: String) = false
     override suspend fun pause(ms: Long) {}
 }

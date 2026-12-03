@@ -84,11 +84,13 @@ class VaniAccessibilityService : AccessibilityService() {
         override suspend fun tapAt(x: Int, y: Int) = gesture(Path().apply { moveTo(x.toFloat(), y.toFloat()) }, 60)
                 override suspend fun longPressAt(x: Int, y: Int) = gesture(Path().apply { moveTo(x.toFloat(), y.toFloat()) }, 700)
                 override suspend fun holdAt(x: Int, y: Int, durationMs: Long) = gesture(Path().apply { moveTo(x.toFloat(), y.toFloat()) }, durationMs.coerceIn(200, 10_000))
-        override suspend fun swipe(direction: String): Boolean {
+        override suspend fun swipe(direction: String, gentle: Boolean): Boolean {
             val (w, h) = screenSize(); val p = Path()
+                        // gentle (used by scroll): stay in the middle band, away from the top edge (pull-to-refresh) and the bottom gesture bar
+                        val a = if (gentle) .35f else .25f; val b = if (gentle) .65f else .75f
             when (direction) {
-                "up" -> { p.moveTo(w / 2f, h * .75f); p.lineTo(w / 2f, h * .25f) }
-                "down" -> { p.moveTo(w / 2f, h * .25f); p.lineTo(w / 2f, h * .75f) }
+                "up" -> { p.moveTo(w / 2f, h * b); p.lineTo(w / 2f, h * a) }
+                                "down" -> { p.moveTo(w / 2f, h * a); p.lineTo(w / 2f, h * b) }
                 "left" -> { p.moveTo(w * .8f, h / 2f); p.lineTo(w * .2f, h / 2f) }
                 else -> { p.moveTo(w * .2f, h / 2f); p.lineTo(w * .8f, h / 2f) }
             }
@@ -121,6 +123,8 @@ class VaniAccessibilityService : AccessibilityService() {
         override suspend fun ocrFind(label: String) = ScreenOcr.find(this@VaniAccessibilityService, label)
 
         private suspend fun tapKeyboardAction(): Boolean {
+                    // Only when a keyboard is really on screen; otherwise this blind tap lands on the app's bottom-right (tabs, reload, nav buttons).
+                    if (windows.none { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }) return false
             val (w, h) = screenSize()
             return tapAt((w * 0.91f).toInt(), (h * 0.95f).toInt())
         }

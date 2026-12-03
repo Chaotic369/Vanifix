@@ -8,13 +8,16 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlin.system.measureTimeMillis
 
-class StepFailure(message: String) : Exception(message)
+/** [acted] = the gesture/click WAS delivered (it just had no visible effect), so it must never be repeated automatically. */
+class StepFailure(message: String, val acted: Boolean = false) : Exception(message)
 
 /** Runs steps through a [ScreenDriver]. Cancelling the calling coroutine aborts immediately (Stop button). */
 class StepExecutor(
     private val driver: ScreenDriver,
     private val pollMs: Long = 250,
     private val aiStepRunner: (suspend (goal: String, screenSnapshot: String) -> Boolean)? = null,
+        /** Live mode sets this to false: a tap that left the screen unchanged is reported as a note, not a failure (many pages never change their accessibility tree). */
+        private val failOnNoEffect: Boolean = true,
 ) {
 
     /** @return null on success, otherwise the failure message. */
@@ -120,9 +123,11 @@ class StepExecutor(
             onSetErrorPolicy: (String) -> Unit = {},
         ): String {
             var last = "unknown error"
+                        var acted = false
             repeat(step.retries.coerceAtLeast(0) + 1) { attempt ->
                 currentCoroutineContext().ensureActive()
-                try { return attemptStep(step, vars, onSetSkipNext, onSetErrorPolicy) } catch (e: StepFailure) { last = e.message ?: last }
+                try { return attemptStep(step, vars, onSetSkipNext, onSetErrorPolicy) } catch (e: StepFailure) { last = e.message ?: last; acted = e.acted }
+                                if (acted) throw StepFailure(last, true)   // the tap/swipe/back already happened: repeating it would double-tap or go back twice
                 if (attempt < step.retries) driver.pause(400)
             }
             // Self-healing attempt: if targeting a missing node, search by label across all screen text
@@ -189,9 +194,9 @@ class StepExecutor(
                 }
                 if (!ok) throw StepFailure("The system rejected the ${step.type.label.lowercase()} at (${m.x}, ${m.y})")
                 val changed = waitFor(minOf(step.timeoutMs, 2500)) { driver.root()?.signature() != before || driver.currentPackage() != pkgBefore }
-                if (changed == null) throw StepFailure("${step.type.label} on ${step.target?.describe()} had no visible effect")
-                settleWait()
-                "${step.type.label} via ${m.how}"
+                if (changed == null && failOnNoEffect) throw StepFailure("${step.type.label} on ${step.target?.describe()} had no visible effect", acted = true)
+                                if (changed != null) settleWait()
+                                "${step.type.label} via ${m.how}" + if (changed == null) " (screen did not visibly change; it may still have worked, check with read_screen before repeating)" else ""
             }
         StepType.IF, StepType.ELSE, StepType.END_IF, StepType.LOOP, StepType.END_LOOP, StepType.END, StepType.SET_VAR -> "Control step"
                 StepType.SUBMIT -> {
@@ -230,26 +235,32 @@ class StepExecutor(
         StepType.SCROLL -> {
             val dir = step.value ?: "down"
             val root = driver.root() ?: throw StepFailure("No window content available")
-            val sc = root.walk().filter { it.scrollable }.firstOrNull()
+            // biggest scrollable area = the main list, not a small carousel or tab strip
+                        val sc = root.walk().filter { it.scrollable }.maxByOrNull { (it.bounds.r - it.bounds.l).toLong() * (it.bounds.b - it.bounds.t) }
             val before = root.signature()
             val swipeDir = when (dir) { "down" -> "up"; "up" -> "down"; "left" -> "right"; else -> "left" }
                         // node scroll first; if the node refuses (nothing to scroll, WebView without scrollable node) fall back to a swipe gesture
-                        val ok = (sc?.scroll(dir == "down" || dir == "right") ?: false) || driver.swipe(swipeDir)
-                        if (!ok) throw StepFailure("Nothing could be scrolled $dir")
-                        val moved = waitFor(1500) { driver.root()?.signature() != before }
-                        // reaching the end of the page is not an error
-                        if (moved == null) "Scrolled $dir (no change, end of page?)" else "Scrolled $dir"
+                        // A scrollable node that refuses means the end of the list. Swiping then would pull-to-refresh (reload) the page, so only swipe when there is no scrollable node at all.
+                                                val fwd = dir == "down" || dir == "right"
+                                                if (sc != null && !sc.scroll(fwd)) {
+                                                    "Already at the ${if (fwd) "end" else "start"}; nothing more to scroll $dir"
+                                                } else {
+                                                    if (sc == null && !driver.swipe(swipeDir, gentle = true)) throw StepFailure("Nothing could be scrolled $dir")
+                                                    val moved = waitFor(1500) { driver.root()?.signature() != before }
+                                                    // reaching the end of the page is not an error
+                                                    if (moved == null) "Scrolled $dir (no change, end of page?)" else "Scrolled $dir"
+                                                }
         }
         StepType.SWIPE -> {
             val before = driver.root()?.signature()
             if (!driver.swipe(step.value ?: "up")) throw StepFailure("Swipe gesture was rejected")
-            waitFor(1500) { driver.root()?.signature() != before } ?: throw StepFailure("Swipe had no visible effect")
+            if (waitFor(1500) { driver.root()?.signature() != before } == null && failOnNoEffect) throw StepFailure("Swipe had no visible effect", acted = true)
             "Swiped ${step.value}"
         }
         StepType.BACK -> {
             val before = driver.root()?.signature(); val pkg = driver.currentPackage()
             if (!driver.back()) throw StepFailure("Back was rejected")
-            waitFor(1500) { driver.root()?.signature() != before || driver.currentPackage() != pkg } ?: throw StepFailure("Back had no visible effect")
+            if (waitFor(1500) { driver.root()?.signature() != before || driver.currentPackage() != pkg } == null && failOnNoEffect) throw StepFailure("Back had no visible effect", acted = true)
             "Back"
         }
         StepType.WAIT -> {
