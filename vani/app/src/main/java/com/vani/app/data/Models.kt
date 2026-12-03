@@ -33,6 +33,8 @@ data class Step(
     val value: String? = null,
     val timeoutMs: Long = 5000,
     val retries: Int = 1,
+    val holdMs: Long = 700,
+    val elseAction: String? = null,
 )
 
 @Serializable

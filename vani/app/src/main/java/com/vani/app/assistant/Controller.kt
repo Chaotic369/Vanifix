@@ -130,11 +130,11 @@ class Controller(private val ctx: Context, private val repo: Repo, private val s
                         try {
                             val aiStepRunner: (suspend (String, String) -> Boolean) = { goal, screenSnap ->
                                 val plan = gemini.plan(
-                                    command = "Live sub-goal: $goal",
-                                    apps = withContext(Dispatchers.IO) { repo.installedApps().map { AppDef(it.packageName, it.label) } },
-                                    model = settings.prefs.first().geminiModel,
-                                    screenContext = screenSnap
-                                )
+                                                                    command = "Live sub-goal: $goal",
+                                                                    apps = withContext(Dispatchers.IO) { repo.installedApps().map { AppDef(it.packageName, it.label) } },
+                                                                    model = settings.prefs.first().model,
+                                                                    screenContext = screenSnap
+                                                                )
                                 val installedSet = withContext(Dispatchers.IO) { repo.installedApps().map { it.packageName }.toSet() }
                                 when (val res = PlanValidator.validate(plan, installedSet)) {
                                     is PlanResult.Ok -> StepExecutor(svc.driver(), aiStepRunner = null).run(res.steps, inputs) == null
