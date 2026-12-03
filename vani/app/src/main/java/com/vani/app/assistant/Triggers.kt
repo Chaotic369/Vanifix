@@ -19,7 +19,7 @@ class VaniTileService : TileService() {
 
 /** Handles macro execution requests triggered by external intents (Tasker/MacroDroid, widgets, or shortcuts). */
 class TriggerReceiver : android.content.BroadcastReceiver() {
-    override fun onReceive(context: android.content.Context, intent: android.intent.Intent) {
+    override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
         val app = VaniApp.get(context)
         val actionName = intent.getStringExtra("action_name") ?: return
         val rawInputs = intent.getStringExtra("inputs") ?: ""
