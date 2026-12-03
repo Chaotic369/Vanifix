@@ -24,8 +24,21 @@ class StepExecutor(
         if (missing.isNotEmpty()) return "Missing inputs: ${missing.joinToString()}"
         var skipNextOnFalse = false
         var errorPolicy = "abort"
-        var idx = 0
-        while (idx < steps.size) {
+        // Control blocks: match every opener with its closer once before running.
+                val endIfAt = HashMap<Int, Int>(); val elseAt = HashMap<Int, Int>(); val elseOwner = HashMap<Int, Int>()
+                val loopEnd = HashMap<Int, Int>(); val loopStart = HashMap<Int, Int>(); val counters = HashMap<Int, Int>()
+                val openers = ArrayDeque<Int>()
+                steps.forEachIndexed { i, s ->
+                    when (s.type) {
+                        StepType.IF, StepType.LOOP -> openers.addLast(i)
+                        StepType.ELSE -> openers.lastOrNull()?.let { elseAt[it] = i; elseOwner[i] = it }
+                        StepType.END_IF -> openers.removeLastOrNull()?.let { endIfAt[it] = i }
+                        StepType.END_LOOP -> openers.removeLastOrNull()?.let { loopEnd[it] = i; loopStart[i] = it }
+                        else -> {}
+                    }
+                }
+                var idx = 0
+                while (idx < steps.size) {
             currentCoroutineContext().ensureActive()
             val raw = steps[idx]
             if (skipNextOnFalse) {
@@ -33,7 +46,30 @@ class StepExecutor(
                 idx++
                 continue
             }
-            val step = InputTemplate.apply(raw, vars)
+            when (raw.type) {
+                            StepType.IF -> {
+                                if (conditionHolds(raw.value.orEmpty(), vars)) { idx++ } else { idx = (elseAt[idx] ?: endIfAt[idx] ?: idx) + 1 }
+                                continue
+                            }
+                            StepType.ELSE -> { idx = (endIfAt[elseOwner[idx] ?: idx] ?: idx) + 1; continue }
+                            StepType.END_IF -> { idx++; continue }
+                            StepType.LOOP -> {
+                                val done = counters.getOrDefault(idx, 0)
+                                val times = raw.value?.trim()?.toIntOrNull() ?: 1
+                                if (done >= times) { counters.remove(idx); idx = (loopEnd[idx] ?: idx) + 1 }
+                                else { counters[idx] = done + 1; idx++ }
+                                continue
+                            }
+                            StepType.END_LOOP -> { idx = loopStart[idx] ?: (idx + 1); continue }
+                            StepType.END -> { onEvent(StepEvent.Finished); return null }
+                            StepType.SET_VAR -> {
+                                val kv = raw.value.orEmpty().split("=", limit = 2)
+                                if (kv.size == 2 && kv[0].isNotBlank()) vars[kv[0].trim()] = kv[1].trim()
+                                idx++; continue
+                            }
+                            else -> {}
+                        }
+                        val step = InputTemplate.apply(raw, vars)
                         onEvent(StepEvent.Started(idx, step, describeStep(step)))
                         try {
                             val note = runStep(
@@ -61,7 +97,22 @@ class StepExecutor(
         return null
     }
 
-    /** Runs one step with retries and self-healing fallback; used by the per-step Test button. */
+    /** IF conditions: "text" = visible on screen, "!text" = not visible, "name=value" = variable check. */
+        private suspend fun conditionHolds(cond: String, vars: Map<String, String>): Boolean {
+            val c = cond.trim()
+            if (c.isEmpty()) return false
+            if (c.contains('=') && !c.startsWith("!")) {
+                val (k, v) = c.split("=", limit = 2).map { it.trim() }
+                return vars[k] == v
+            }
+            val neg = c.startsWith("!")
+            val q = c.removePrefix("!").trim()
+            val root = driver.root()
+            val visible = root != null && root.walk().any { n -> (n.text?.contains(q, true) == true) || (n.contentDesc?.contains(q, true) == true) }
+            return if (neg) !visible else visible
+        }
+
+        /** Runs one step with retries and self-healing fallback; used by the per-step Test button. */
         suspend fun runStep(
             step: Step,
             vars: MutableMap<String, String> = mutableMapOf(),
@@ -142,7 +193,8 @@ class StepExecutor(
                 settleWait()
                 "${step.type.label} via ${m.how}"
             }
-        StepType.SUBMIT -> {
+        StepType.IF, StepType.ELSE, StepType.END_IF, StepType.LOOP, StepType.END_LOOP, StepType.END, StepType.SET_VAR -> "Control step"
+                StepType.SUBMIT -> {
             val before = driver.root()?.signature(); val pkgBefore = driver.currentPackage()
             if (!driver.submit()) throw StepFailure("Could not press Enter/Search (no focused field or search button found)")
             waitFor(minOf(step.timeoutMs, 2500)) { driver.root()?.signature() != before || driver.currentPackage() != pkgBefore }

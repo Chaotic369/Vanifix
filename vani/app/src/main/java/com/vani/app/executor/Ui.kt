@@ -105,4 +105,11 @@ fun describeStep(s: Step): String = when (s.type) {
     StepType.SUBMIT -> "Press Enter / Search"
     StepType.OPEN_URL -> "Open ${s.value}"
     StepType.WEB_SEARCH -> "Search the web for \"${s.value}\""
+        StepType.IF -> "If ${s.value}"
+        StepType.ELSE -> "Else"
+        StepType.END_IF -> "End if"
+        StepType.LOOP -> "Repeat ${s.value} times"
+        StepType.END_LOOP -> "End repeat"
+        StepType.END -> "End (stop action)"
+        StepType.SET_VAR -> "Set variable ${s.value}"
 }

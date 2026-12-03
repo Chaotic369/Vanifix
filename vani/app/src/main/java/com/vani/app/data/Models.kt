@@ -6,7 +6,8 @@ enum class StepType(val label: String) {
     LAUNCH("Launch app"), TAP("Tap"), LONG_PRESS("Long-press"), HOLD("Hold"), SET_TEXT("Set text"),
     SCROLL("Scroll"), SWIPE("Swipe"), BACK("Back"), WAIT("Wait"), WAIT_UNTIL("Wait until"),
     IF_PRESENT("If present"), ON_ERROR("On error"), AI_STEP("AI step"),
-    SUBMIT("Enter / Search"), OPEN_URL("Open URL"), WEB_SEARCH("Web search")
+    SUBMIT("Enter / Search"), OPEN_URL("Open URL"), WEB_SEARCH("Web search"),
+        IF("If"), ELSE("Else"), END_IF("End if"), LOOP("Repeat"), END_LOOP("End repeat"), END("End"), SET_VAR("Set variable")
 }
 
 /** How to find a UI element. Tried in order: viewId, text, contentDesc, then relative position. */

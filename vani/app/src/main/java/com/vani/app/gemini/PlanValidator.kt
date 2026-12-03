@@ -58,7 +58,8 @@ object PlanValidator {
                                     if (mode !in setOf("abort", "continue", "skip_next")) errors += "Step $n: ON_ERROR value must be abort, continue, or skip_next."
                                     Step(type, value = mode)
                                 }
-                                StepType.AI_STEP -> {
+                                StepType.IF, StepType.ELSE, StepType.END_IF, StepType.LOOP, StepType.END_LOOP, StepType.END, StepType.SET_VAR -> Step(type, value = p.value, elseAction = p.elseAction)
+                                                                StepType.AI_STEP -> {
                                     if (p.value.isNullOrBlank()) errors += "Step $n: AI_STEP needs a goal."
                                     Step(type, value = p.value)
                                 }

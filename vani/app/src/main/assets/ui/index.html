@@ -435,7 +435,7 @@ const VAR=/\{([A-Za-z_][A-Za-z0-9_ ]{0,30})\}/g;
 function varsOf(steps){const o=[];steps.forEach(s=>[s.value,s.target&&s.target.text,s.target&&s.target.contentDesc].forEach(t=>{if(t)for(const m of t.matchAll(VAR)){const v=m[1].trim();if(!o.includes(v))o.push(v)}}));return o}
 function tdesc(t){if(!t)return 'screen';const o=[];if(t.viewId)o.push('id='+t.viewId);if(t.text)o.push('text="'+t.text+'"');if(t.contentDesc)o.push('desc="'+t.contentDesc+'"');if(t.relX!=null&&t.relY!=null)o.push('pos=('+t.relX.toFixed(2)+','+t.relY.toFixed(2)+')');return o.join(', ')||'screen'}
 function sdesc(s){switch(s.type){case'LAUNCH':return 'Launch '+s.value;case'TAP':return 'Tap '+tdesc(s.target);case'LONG_PRESS':return 'Long-press '+tdesc(s.target);case'SET_TEXT':return 'Type text into '+tdesc(s.target)+' ('+((s.value||'').length)+' chars)';case'SCROLL':return 'Scroll '+s.value;case'SWIPE':return 'Swipe '+s.value;case'BACK':return 'Press Back';case'WAIT':return 'Wait '+s.value+' ms';case'SUBMIT':return 'Press Enter / Search';case'OPEN_URL':return 'Open '+s.value;case'WEB_SEARCH':return 'Search the web for "'+s.value+'"'}return s.type}
-const LABEL={LAUNCH:'Launch app',TAP:'Tap',LONG_PRESS:'Long-press',SET_TEXT:'Set text',SCROLL:'Scroll',SWIPE:'Swipe',BACK:'Back',WAIT:'Wait',SUBMIT:'Enter / Search',OPEN_URL:'Open URL',WEB_SEARCH:'Web search'};
+const LABEL={IF:'If',ELSE:'Else',END_IF:'End if',LOOP:'Repeat',END_LOOP:'End repeat',END:'End',SET_VAR:'Set variable',LAUNCH:'Launch app',TAP:'Tap',LONG_PRESS:'Long-press',SET_TEXT:'Set text',SCROLL:'Scroll',SWIPE:'Swipe',BACK:'Back',WAIT:'Wait',SUBMIT:'Enter / Search',OPEN_URL:'Open URL',WEB_SEARCH:'Web search'};
 const RISKY=['delete','remove','send','pay','purchase','buy','uninstall','clear data','clear storage','transfer'];
 function risky(name,steps){const h=[name].concat(steps.map(s=>[s.value,s.target&&s.target.text,s.target&&s.target.contentDesc].filter(Boolean).join(' '))).join(' ').toLowerCase();return RISKY.filter(w=>new RegExp('\\b'+w.replace(/ /g,'\\s')).test(h))}
 
@@ -616,12 +616,10 @@ function renderSettings(){
     +'<div class="mut">How “Vani” is trained: Vani can’t ship a ready-made model. Porcupine wake words are trained by Picovoice: (1) create a free account at console.picovoice.ai and copy your AccessKey; (2) open Porcupine, choose English, type “Vani”, train it and download the model for Android (.ppn); (3) import it here. Changing the word means training and importing a new .ppn. Free keys have usage limits set by Picovoice. Other triggers keep working without this.</div>');
   h+=sec('Triggers','power',trow('Volume Down ×2','Needs the accessibility service','volumeDoubleDown',p.volumeDoubleDown)+trow('Volume Up then Down','Needs the accessibility service','volumeUpDown',p.volumeUpDown)+trow('Floating mic button','Shown over other apps','floatingButton',p.floatingButton)
     +'<button class="btn g" data-a="assist">Set Vani as default assistant</button><div class="mut">Quick Settings tile: edit your tiles and add “Vani”. Power button: Android does not let apps intercept or detect it, so it can’t be a trigger. The system long-press-power assistant gesture works only after Vani is your default digital assistant.</div>');
-  h+=sec('Tasker / MacroDroid','power',trow('Allow external triggers','Lets Tasker, MacroDroid or other apps run your saved actions','externalTriggers',p.externalTriggers!==false)
-      +'<span class="albl">Send Intent (Broadcast)</span>'
-      +'<div class="mut">Action: <span class="mono">com.vani.app.RUN_ACTION</span></div>'
-      +'<div class="mut">Package: <span class="mono">com.vani.app</span></div>'
-      +'<div class="mut">Class: <span class="mono">com.vani.app.assistant.TriggerReceiver</span></div>'
-      +'<div class="mut">Extra <span class="mono">action_name</span> = exact name of a saved action. Extra <span class="mono">inputs</span> = values for {variables}, like <span class="mono">contact=Mom,text=Hi</span>.</div>'
+  h+=sec('Control blocks','power','<span class="albl">Flow control in actions</span>'
+      +'<div class="mut"><span class="mono">If</span> checks the screen for text (<span class="mono">!text</span> means not on screen) or a variable (<span class="mono">name=value</span>). Pair it with <span class="mono">Else</span> and <span class="mono">End if</span>.</div>'
+      +'<div class="mut"><span class="mono">Repeat N</span> ... <span class="mono">End repeat</span> runs the steps N times.</div>'
+      +'<div class="mut"><span class="mono">Set variable</span> stores <span class="mono">name=value</span>. <span class="mono">Wait</span> pauses, and <span class="mono">End</span> stops the action early.</div>'
       +'<span class="albl">Your actions</span>'
       +(S.actions.length?S.actions.map(x=>'<div class="mut"><span class="mono">'+esc(x.name)+'</span></div>').join(''):'<div class="mut">No actions yet. Create one in the Actions tab.</div>')
       +'<div class="mut">Actions with missing inputs or risky steps still wait for your approval in the app.</div>');
@@ -665,7 +663,7 @@ const ACT={
     closeSheet();tab('home');native('run',{title:x.name,steps:x.steps,inputs:inp}).catch(fail);
   },
   newAct(d){ED={p:d.p,id:0,name:'',steps:[],phrases:[],rec:false,ai:'',aiMsg:''};renderEditor();if(d.ai){const q=document.querySelector('[data-in=aiq]');q&&q.focus()}},
-  addStep(d){const t=d.t,ap=ED.p;ED.steps.push(t==='LAUNCH'?{type:t,value:ap,timeoutMs:5000,retries:1}:t==='SCROLL'||t==='SWIPE'?{type:t,value:'down',timeoutMs:5000,retries:1}:t==='WAIT'?{type:t,value:'1000',timeoutMs:5000,retries:1}:t==='BACK'||t==='SUBMIT'?{type:t,timeoutMs:5000,retries:1}:t==='OPEN_URL'?{type:t,value:'https://',timeoutMs:5000,retries:1}:t==='WEB_SEARCH'?{type:t,value:'',timeoutMs:5000,retries:1}:{type:t,target:{text:''},timeoutMs:5000,retries:1});const y=$('shb').scrollTop;renderEditor();$('shb').scrollTop=y},
+  addStep(d){const t=d.t,ap=ED.p;ED.steps.push(t==='LAUNCH'?{type:t,value:ap,timeoutMs:5000,retries:1}:t==='SCROLL'||t==='SWIPE'?{type:t,value:'down',timeoutMs:5000,retries:1}:t==='WAIT'?{type:t,value:'1000',timeoutMs:5000,retries:1}:t==='IF'?{type:t,value:'text',timeoutMs:5000,retries:1}:t==='LOOP'?{type:t,value:'3',timeoutMs:5000,retries:1}:t==='SET_VAR'?{type:t,value:'name=value',timeoutMs:5000,retries:1}:t==='ELSE'||t==='END_IF'||t==='END_LOOP'||t==='END'?{type:t,timeoutMs:5000,retries:1}:t==='BACK'||t==='SUBMIT'?{type:t,timeoutMs:5000,retries:1}:t==='OPEN_URL'?{type:t,value:'https://',timeoutMs:5000,retries:1}:t==='WEB_SEARCH'?{type:t,value:'',timeoutMs:5000,retries:1}:{type:t,target:{text:''},timeoutMs:5000,retries:1});const y=$('shb').scrollTop;renderEditor();$('shb').scrollTop=y},
   stUp(d){const i=+d.i;if(i>0){[ED.steps[i-1],ED.steps[i]]=[ED.steps[i],ED.steps[i-1]];renderEditor()}},
   stDn(d){const i=+d.i;if(i<ED.steps.length-1){[ED.steps[i+1],ED.steps[i]]=[ED.steps[i],ED.steps[i+1]];renderEditor()}},
   stDel(d){ED.steps.splice(+d.i,1);renderEditor()},
