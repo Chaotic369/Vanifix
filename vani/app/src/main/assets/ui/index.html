@@ -537,8 +537,8 @@ function renderEditor(){
   edReady();
 }
 function stepCard(s,i){
-  const t=s.target||{},tg=['TAP','LONG_PRESS','SET_TEXT'].includes(s.type),val=['LAUNCH','SET_TEXT','SCROLL','SWIPE','WAIT','OPEN_URL','WEB_SEARCH'].includes(s.type);
-  const vl={LAUNCH:'Package',SET_TEXT:'Text (use {name} for inputs)',SCROLL:'up / down / left / right',SWIPE:'up / down / left / right',WAIT:'Milliseconds',OPEN_URL:'Web address',WEB_SEARCH:'Search query (use {name} for inputs)'}[s.type];
+  const t=s.target||{},tg=['TAP','LONG_PRESS','SET_TEXT'].includes(s.type),val=['LAUNCH','SET_TEXT','SCROLL','SWIPE','WAIT','OPEN_URL','WEB_SEARCH','IF','LOOP','SET_VAR'].includes(s.type);
+  const vl={LAUNCH:'Package',SET_TEXT:'Text (use {name} for inputs)',SCROLL:'up / down / left / right',SWIPE:'up / down / left / right',WAIT:'Milliseconds',IF:'Screen text, !text (not on screen) or name=value',LOOP:'Number of times',SET_VAR:'name=value',OPEN_URL:'Web address',WEB_SEARCH:'Search query (use {name} for inputs)'}[s.type];
   return '<div class="stepc"><div class="row"><b class="sp">'+(i+1)+'. '+LABEL[s.type]+'</b><button class="chip" data-a="stUp" data-i="'+i+'" aria-label="Move up">'+ic('up')+'</button><button class="chip" data-a="stDn" data-i="'+i+'" aria-label="Move down">'+ic('down')+'</button><button class="chip" data-a="stDel" data-i="'+i+'" aria-label="Delete step">'+ic('trash')+'</button></div>'
    +'<div class="sdesc" id="sd'+i+'">'+esc(sdesc(s))+'</div>'
    +(tg?'<input class="f" data-in="stf" data-i="'+i+'" data-f="viewId" placeholder="View id (com.app:id/send)" value="'+esc(t.viewId||'')+'"><input class="f" data-in="stf" data-i="'+i+'" data-f="text" placeholder="Text on element" value="'+esc(t.text||'')+'"><input class="f" data-in="stf" data-i="'+i+'" data-f="contentDesc" placeholder="Content description" value="'+esc(t.contentDesc||'')+'">':'')
