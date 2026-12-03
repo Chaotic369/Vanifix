@@ -27,6 +27,7 @@ class VaniApp : Application() {
     @Inject lateinit var repo: Repo
     @Inject lateinit var gemini: com.vani.app.gemini.GeminiClient
     @Volatile var latestPrefs: Prefs = Prefs()
+        val live: LiveSession by lazy { LiveSession(this) }
 
     override fun onCreate() {
         super.onCreate()

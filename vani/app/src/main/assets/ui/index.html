@@ -297,9 +297,11 @@ select.f,textarea.f{color:var(--on);font:inherit;background:rgba(127,127,127,.13
     <div class="wave" id="wv" style="visibility:hidden"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="mut" id="stat" style="text-align:center">Idle · tap the mic or use a trigger</div>
     <div class="inp" style="padding:0"><input id="hi" placeholder="Or type a command…" enterkeyhint="go"><button class="btn" data-a="go">Go</button></div>
-    <div class="mut" id="trig"></div>
+    <button class="btn" id="livebtn" data-a="live" style="width:100%"><i data-ic="wave"></i> Start Live mode</button>
+        <div class="mut" id="trig"></div>
     <div id="dyn" style="display:flex;flex-direction:column;gap:12px"></div>
     <h3>Recent</h3><div id="hist" class="card hist mut">No runs yet.</div>
+        <div class="row"><h3>Live sessions</h3><span class="sp"></span><button class="chip" data-a="clearLive">Clear</button></div><div id="lsess" class="card hist mut">No live sessions yet.</div>
    </div>
   </section>
   <section class="scr" id="acts">
@@ -716,6 +718,26 @@ document.addEventListener('input',e=>{const f=INP[e.target.dataset.in];if(f)f(e.
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.in==='sil')native('setPref',{key:'silenceSec',value:Math.round(t.value*10)/10}).then(p=>S.prefs=p).catch(fail);if(t.dataset.in==='sens')native('setPref',{key:'wakeSensitivity',value:+t.value}).then(p=>S.prefs=p).catch(fail)});
 $('hi').addEventListener('keydown',e=>{if(e.key==='Enter')ACT.go()});
 $('ci').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
+
+/* ---------- LIVE MODE ---------- */
+S.live=false;S.ls=[];
+function fmtDur(ms){const s=Math.max(0,Math.round(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function lsHtml(s){
+  const n=s.entries.filter(e=>e.kind==='action').length;
+  return '<details style="margin-bottom:8px"><summary>'+esc(new Date(s.startedAt).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+' · '+fmtDur((s.endedAt||Date.now())-s.startedAt)+' · '+n+' actions</summary>'
+   +s.entries.slice(-80).map(e=>'<div class="mut"><b>'+(e.kind==='you'?'You':e.kind==='vani'?'Vani':e.kind==='info'?'•':e.ok?'✓':'✕')+'</b> '+esc(e.text)+'</div>').join('')+'</details>';
+}
+function renderLive(){
+  const b=$('livebtn');if(b)b.innerHTML=ic(S.live?'stop':'wave')+' '+(S.live?'End Live mode':'Start Live mode');
+  const el=$('lsess');if(el)el.innerHTML=S.ls.length?S.ls.slice(0,6).map(lsHtml).join(''):'No live sessions yet.';
+}
+async function loadLive(){try{S.ls=(await native('liveSessions'))||[]}catch(e){}renderLive()}
+EV.live=d=>{const was=S.live;S.live=!!d;renderLive();if(was&&!S.live)loadLive()};
+ACT.live=async()=>{try{await native(S.live?'liveStop':'liveStart')}catch(e){fail(e)}};
+ACT.clearLive=async()=>{try{await native('clearLive')}catch(e){fail(e)}loadLive()};
+setInterval(()=>{if(S.live)loadLive()},3000);
+loadLive();
+try{native('liveState').then(v=>{S.live=!!v;renderLive()}).catch(()=>{})}catch(e){}
 
 /* ---------- boot ---------- */
 (async function(){

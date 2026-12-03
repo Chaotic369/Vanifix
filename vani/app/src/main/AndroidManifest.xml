@@ -28,6 +28,7 @@
             <intent-filter><action android:name="android.intent.action.ASSIST"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
         </activity>
         <service android:name=".assistant.WakeWordService" android:exported="false" android:foregroundServiceType="microphone"/>
+                <service android:name=".assistant.LiveService" android:exported="false" android:foregroundServiceType="microphone"/>
         <service android:name=".executor.VaniAccessibilityService" android:exported="true"
             android:label="Vani automation" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>

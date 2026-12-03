@@ -25,6 +25,8 @@ class OverlayManager(private val ctx: Context) {
     private var pill: View? = null
     private var bubble: View? = null
     private var floatBtn: View? = null
+        private var liveView: View? = null
+        private var liveText: TextView? = null
     private val accent = Color.parseColor("#b3202b")
 
     fun attach(s: VaniAccessibilityService) { svc = s }
@@ -78,7 +80,24 @@ class OverlayManager(private val ctx: Context) {
     fun updateRecorder(text: String) = main.post { (bubble as? TextView)?.text = "● $text · tap to stop" }
     fun hideRecorder() = main.post { bubble?.let { runCatching { wm()?.removeView(it) } }; bubble = null }
 
-    /** Persistent floating mic button trigger. */
+    /** Small Live-mode caption (what you and Vani are saying) with an End control. */
+        fun showLive(onEnd: () -> Unit) = main.post {
+            liveView?.let { runCatching { wm()?.removeView(it) } }; liveView = null; liveText = null
+            if (!canDraw()) return@post
+            val tv = TextView(svc ?: ctx).apply { text = "Live…"; setTextColor(Color.WHITE); textSize = 11f; maxLines = 2; maxWidth = dp(220); setPadding(dp(10), 0, dp(6), 0) }
+            val row = LinearLayout(svc ?: ctx).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(Color.parseColor("#CC101010")) }
+                setPadding(dp(6), dp(3), dp(4), dp(3))
+                addView(tv)
+                addView(chip("End").apply { textSize = 11f; setPadding(dp(10), dp(4), dp(10), dp(4)); setOnClickListener { onEnd() } })
+            }
+            runCatching { wm()?.addView(row, lp(Gravity.TOP or Gravity.CENTER_HORIZONTAL, dp(96))); liveView = row; liveText = tv }
+        }
+        fun updateLive(text: String) = main.post { liveText?.text = text }
+        fun hideLive() = main.post { liveView?.let { runCatching { wm()?.removeView(it) } }; liveView = null; liveText = null }
+
+        /** Persistent floating mic button trigger. */
     fun showFloatingButton(on: Boolean) = main.post {
         floatBtn?.let { runCatching { wm()?.removeView(it) } }; floatBtn = null
         if (!on || !canDraw()) return@post
@@ -87,5 +106,5 @@ class OverlayManager(private val ctx: Context) {
         v.setOnClickListener { VaniApp.get(ctx).controller.startListening("Floating button") }
         runCatching { wm()?.addView(v, p); floatBtn = v }
     }
-    fun hideAll() { pill?.let { runCatching { wm()?.removeView(it) } }; bubble?.let { runCatching { wm()?.removeView(it) } }; floatBtn?.let { runCatching { wm()?.removeView(it) } }; pill = null; bubble = null; floatBtn = null }
+    fun hideAll() { hideLive(); pill?.let { runCatching { wm()?.removeView(it) } }; bubble?.let { runCatching { wm()?.removeView(it) } }; floatBtn?.let { runCatching { wm()?.removeView(it) } }; pill = null; bubble = null; floatBtn = null }
 }

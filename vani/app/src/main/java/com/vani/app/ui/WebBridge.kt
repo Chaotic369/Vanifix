@@ -17,6 +17,7 @@ import com.vani.app.BuildConfig
 import com.vani.app.VaniApp
 import com.vani.app.assistant.AssistantState
 import com.vani.app.assistant.WakeWordService
+import com.vani.app.assistant.LiveHistory
 import com.vani.app.data.*
 import com.vani.app.data.Target
 import com.vani.app.executor.StepExecutor
@@ -169,6 +170,11 @@ class WebBridge(private val a: MainActivity) {
                     JsonNull
                 }
         "stopListen" -> { app.controller.cancelListening(); JsonNull }
+                "liveStart" -> { app.live.start(); JsonNull }
+                "liveStop" -> { app.live.stop(); JsonNull }
+                "liveState" -> JsonPrimitive(app.live.active.value)
+                "liveSessions" -> LiveHistory.sessionsJson(app)
+                "clearLive" -> { LiveHistory.clear(app); JsonNull }
         "stop" -> { app.controller.stop(); JsonNull }
         "command" -> { app.controller.handle(q.str("text")); JsonNull }
         "approve" -> { app.controller.approve(q.dec("inputs")); JsonNull }
