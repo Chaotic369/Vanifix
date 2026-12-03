@@ -70,6 +70,7 @@ class WebBridge(private val a: MainActivity) {
         put("silenceSec", p.silenceSec); put("model", p.model); put("wakeEnabled", p.wakeEnabled); put("wakeSensitivity", p.wakeSensitivity)
         put("volumeDoubleDown", p.volumeDoubleDown); put("volumeUpDown", p.volumeUpDown); put("floatingButton", p.floatingButton)
         put("confirmRisky", p.confirmRisky); put("hasGeminiKey", p.hasGeminiKey); put("hasPicoKey", p.hasPicoKey); put("hasWakeModel", p.wakeModelPath.isNotBlank())
+                put("externalTriggers", p.externalTriggers)
     }
 
     fun assistantJson(s: AssistantState): JsonElement = buildJsonObject {
@@ -226,6 +227,7 @@ class WebBridge(private val a: MainActivity) {
             "volumeDoubleDown" -> s.setVolDD(v.boolean)
             "volumeUpDown" -> s.setVolUD(v.boolean)
             "confirmRisky" -> s.setConfirm(v.boolean)
+                        "externalTriggers" -> s.setExternal(v.boolean)
             "model" -> s.setModel(v.content)
             "wakeEnabled" -> { s.setWake(v.boolean); if (v.boolean) WakeWordService.start(a) else WakeWordService.stop(a) }
             "floatingButton" -> { s.setFloat(v.boolean); app.overlay.showFloatingButton(v.boolean) }

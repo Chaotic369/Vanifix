@@ -113,6 +113,18 @@ class Controller(private val ctx: Context, private val repo: Repo, private val s
 
         fun reject() = set { it.copy(pending = null, status = "Idle") }
 
+                /** Entry point for Tasker / MacroDroid: runs a saved action by its exact name with the given inputs. */
+                fun runByName(name: String, inputs: Map<String, String>) {
+                    scope.launch {
+                        val (_, actions, _) = repo.snapshot()
+                        val a = actions.firstOrNull { it.name.equals(name, true) }
+                        if (a == null) { set { it.copy(status = "Idle", error = "No saved action named "$name".") }; return@launch }
+                        if (!a.isDefined) { set { it.copy(status = "Idle", error = ""${a.name}" has no steps yet. Open Actions and tap Set up.") }; return@launch }
+                        set { it.copy(heard = name, error = null, log = emptyList()) }
+                        stage(a.name, a.steps, inputs, a, false)
+                    }
+                }
+
     /** Runs steps via the AccessibilityService. [stop] cancels the coroutine, which aborts at the next suspension point. */
     fun execute(title: String, steps: List<Step>, inputs: Map<String, String>, openIntent: Intent? = null) {
         val svc = VaniAccessibilityService.instance

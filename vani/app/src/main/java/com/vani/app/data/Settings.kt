@@ -51,6 +51,7 @@ data class Prefs(
     val hasGeminiKey: Boolean = false,
     val hasPicoKey: Boolean = false,
     val wakeModelPath: String = "",
+        val externalTriggers: Boolean = true,
 )
 
 class SettingsRepo(private val ctx: Context) {
@@ -61,11 +62,12 @@ class SettingsRepo(private val ctx: Context) {
         val float = booleanPreferencesKey("float"); val confirm = booleanPreferencesKey("confirm")
         val gKey = stringPreferencesKey("gemini_key_enc"); val pKey = stringPreferencesKey("pico_key_enc")
         val wakeModel = stringPreferencesKey("wake_model")
+                val ext = booleanPreferencesKey("ext_triggers")
     }
     val prefs: Flow<Prefs> = ctx.store.data.map { p ->
         Prefs(p[K.silence] ?: 1.5f, p[K.model] ?: "gemini-3.5-flash-lite", p[K.wake] ?: false, p[K.sens] ?: 0.6f,
             p[K.volDD] ?: true, p[K.volUD] ?: false, p[K.float] ?: false, p[K.confirm] ?: true,
-            p[K.gKey] != null, p[K.pKey] != null, p[K.wakeModel] ?: "")
+            p[K.gKey] != null, p[K.pKey] != null, p[K.wakeModel] ?: "", p[K.ext] ?: true)
     }
     suspend fun edit(f: (MutablePreferences) -> Unit) { ctx.store.edit { f(it) } }
     suspend fun setSilence(v: Float) = edit { it[K.silence] = v.coerceIn(0.5f, 10f) }
@@ -77,6 +79,7 @@ class SettingsRepo(private val ctx: Context) {
     suspend fun setFloat(v: Boolean) = edit { it[K.float] = v }
     suspend fun setConfirm(v: Boolean) = edit { it[K.confirm] = v }
     suspend fun setWakeModel(v: String) = edit { it[K.wakeModel] = v }
+        suspend fun setExternal(v: Boolean) = edit { it[K.ext] = v }
     suspend fun saveGeminiKey(k: String) = edit { it[K.gKey] = SecretBox.encrypt(k.trim()) }
     suspend fun savePicoKey(k: String) = edit { it[K.pKey] = SecretBox.encrypt(k.trim()) }
     suspend fun geminiKey(): String? = ctx.store.data.first()[K.gKey]?.let(SecretBox::decrypt)

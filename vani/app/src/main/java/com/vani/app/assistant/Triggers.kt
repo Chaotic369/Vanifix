@@ -21,13 +21,17 @@ class VaniTileService : TileService() {
 class TriggerReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
         val app = VaniApp.get(context)
-        val actionName = intent.getStringExtra("action_name") ?: return
-        val rawInputs = intent.getStringExtra("inputs") ?: ""
-        val parsedInputs = rawInputs.split(",").mapNotNull {
-            val parts = it.split("=")
-            if (parts.size == 2) parts[0].trim() to parts[1].trim() else null
-        }.toMap()
-        app.controller.handle("run $actionName")
+        if (!app.latestPrefs.externalTriggers) {
+                    app.controller.setNotice("A Tasker / MacroDroid trigger was ignored: external triggers are turned off in Settings > Tasker / MacroDroid.")
+                    return
+                }
+                val actionName = (intent.getStringExtra("action_name") ?: intent.getStringExtra("action"))?.trim()?.takeIf { it.isNotEmpty() } ?: return
+                val rawInputs = intent.getStringExtra("inputs") ?: ""
+                val parsedInputs = rawInputs.split(",").mapNotNull {
+                    val parts = it.split("=", limit = 2)
+                    if (parts.size == 2 && parts[0].isNotBlank()) parts[0].trim() to parts[1].trim() else null
+                }.toMap()
+                app.controller.runByName(actionName, parsedInputs)
     }
 }
 

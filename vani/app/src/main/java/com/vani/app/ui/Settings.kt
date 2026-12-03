@@ -105,7 +105,11 @@ private val fc @Composable get() = OutlinedTextFieldDefaults.colors(unfocusedBor
             Pill("Set Vani as default assistant", Icons.Outlined.Assistant, modifier = Modifier.fillMaxWidth()) { ctx.startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             Muted("Quick Settings tile: edit your tiles and add “Vani”. Power button: Android does not let apps intercept or detect it, so it can’t be a trigger. The system long-press-power assistant gesture works only after Vani is your default digital assistant.")
         } }
-        item { Section("Permissions", Icons.Outlined.Shield, true) { PermissionList() } }
+        item { Section("Tasker / MacroDroid", Icons.Outlined.TouchApp) {
+                    ToggleRow("Allow external triggers", "Lets Tasker, MacroDroid or other apps run your saved actions", p.externalTriggers) { scope.launch { vm.settings.setExternal(it) } }
+                    Muted("Send a broadcast Intent. Action: com.vani.app.RUN_ACTION · Package: com.vani.app · Class: com.vani.app.assistant.TriggerReceiver · Extra action_name = exact name of a saved action · Extra inputs = values for {variables} as name=value pairs separated by commas (for example contact=Mom,text=Hi). Actions with missing inputs or risky steps still wait for your approval in the app.")
+                } }
+                item { Section("Permissions", Icons.Outlined.Shield, true) { PermissionList() } }
         item { Section("Safety", Icons.Outlined.GppGood) {
             ToggleRow("Confirm risky actions", "Delete, send, pay, uninstall, clear data", p.confirmRisky) { scope.launch { vm.settings.setConfirm(it) } }
             Muted("Screen text and notifications are only ever treated as data, never as instructions for the AI. Typed passwords are never recorded or logged.")
